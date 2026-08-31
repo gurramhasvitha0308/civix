@@ -1,9 +1,10 @@
+from pathlib import Path
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
-from app.db.session import get_db
+from app.db.session import get_db, engine, Base
 from app.models.project import Project
 from app.models.risk_score import RiskScore
 from app.models.anomaly_signal import AnomalySignal
@@ -12,6 +13,21 @@ from app.schemas.risk import ProjectDetailOut, AnomalySignalOut
 from app.services.feature_engineering.peer_grouper import PeerGrouper
 
 router = APIRouter()
+
+def ensure_database_populated(db: Session):
+    """Auto-populates database & runs scoring pipeline if database is empty on serverless cold start."""
+    Base.metadata.create_all(bind=engine)
+    if db.query(Project).count() == 0:
+        try:
+            from app.services.ingestion.loader import load_seed_data
+            from app.services.risk_scoring.engine import RiskScoringEngine
+            seed_dir = Path(__file__).parent.parent.parent.parent.parent / "data" / "seed"
+            load_seed_data(db, seed_dir)
+            PeerGrouper.recompute_peer_groups(db)
+            engine_service = RiskScoringEngine()
+            engine_service.run_pipeline_all_projects(db)
+        except Exception as e:
+            print(f"Auto-population error: {e}")
 
 @router.get("", response_model=List[ProjectOut])
 def list_projects(
@@ -26,7 +42,10 @@ def list_projects(
     """
     List and filter projects in the CIVIX risk queue.
     Supports filtering by state, work_type, and risk_tier (high|medium|low).
+    Auto-populates data if database is empty on serverless cold start.
     """
+    ensure_database_populated(db)
+
     query = db.query(Project)
 
     if state:
@@ -65,6 +84,8 @@ def get_project_detail(project_id: str, db: Session = Depends(get_db)):
     Get comprehensive project details including all active anomaly signals,
     risk score breakdown, and peer group baseline statistics.
     """
+    ensure_database_populated(db)
+
     project = db.query(Project).filter(Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail=f"Project {project_id} not found")

@@ -1,14 +1,16 @@
 import os
 from pydantic_settings import BaseSettings
 
+default_db = "sqlite:////tmp/civix.db" if (os.getenv("VERCEL") or os.name != "nt") else "sqlite:///./civix.db"
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "CIVIX"
     API_V1_STR: str = "/api/v1"
     
-    # Database URL defaults to SQLite local file if PostgreSQL is not specified
+    # Database URL defaults to SQLite writable file (/tmp for Vercel Serverless)
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL", 
-        "sqlite:///./civix.db"
+        default_db
     )
     
     # Minimum peer group size to compute statistically valid Z-scores
