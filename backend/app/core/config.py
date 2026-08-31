@@ -1,0 +1,25 @@
+import os
+from pydantic_settings import BaseSettings
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "CIVIX"
+    API_V1_STR: str = "/api/v1"
+    
+    # Database URL defaults to SQLite local file if PostgreSQL is not specified
+    DATABASE_URL: str = os.getenv(
+        "DATABASE_URL", 
+        "sqlite:///./civix.db"
+    )
+    
+    # Minimum peer group size to compute statistically valid Z-scores
+    MIN_PEER_GROUP_SIZE: int = 5
+    
+    # JWT Auth stub settings
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "civix-super-secret-key-change-in-production")
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 # 1 day
+
+    class Config:
+        case_sensitive = True
+
+settings = Settings()

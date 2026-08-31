@@ -1,0 +1,12 @@
+{
+  "weights": {
+    "cost": 0.35,
+    "delay": 0.30,
+    "duplicate": 0.20,
+    "utilization": 0.15
+  },
+  "tiers": {
+    "high_threshold": 0.65,
+    "medium_threshold": 0.35
+  }
+}

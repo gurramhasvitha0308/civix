@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: civix-postgis
+    environment:
+      POSTGRES_USER: civix_user
+      POSTGRES_PASSWORD: civix_password
+      POSTGRES_DB: civix_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U civix_user -d civix_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../Dockerfile.backend
+    container_name: civix-backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://civix_user:civix_password@db:5432/civix_db
+      SECRET_KEY: civix-production-secret-key-change-me
+      MIN_PEER_GROUP_SIZE: 5
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - ./data:/civix/data
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../Dockerfile.frontend
+    container_name: civix-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
