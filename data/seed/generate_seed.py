@@ -174,36 +174,72 @@ def generate_synthetic_dataset(total_projects=1000):
             "photo_url": f"https://mplads.gov.in/photos/{pid}.jpg"
         })
 
-    # Plant explicit anomalies as requested in Prompt Section 8
-    # Anomaly 1: Obvious Cost Outlier
+    # Plant 3 EXPLICIT HIGH RISK PROJECTS (Score >= 0.65)
+    
+    # 🔴 High Risk 1: PRJ-COST-OUTLIER-001 (Severe Cost Outlier + Delay + Fund Mismatch)
     old_id_5 = projects[5]["id"]
     p_cost = projects[5]
     p_cost["id"] = "PRJ-COST-OUTLIER-001"
     p_cost["work_type"] = "Drinking Water Borewell"
     p_cost["sanctioned_cost"] = 88.50
+    p_cost["sanction_date"] = "2025-01-10"
+    p_cost["expected_duration_days"] = 30
+    p_cost["status"] = "stalled"
     p_cost["description"] = "Installation of single deep drinking water borewell in village square."
     for exp in expenditures:
-        if exp["project_id"] == old_id_5: exp["project_id"] = "PRJ-COST-OUTLIER-001"
+        if exp["project_id"] == old_id_5 or exp["project_id"] == "PRJ-COST-OUTLIER-001":
+            exp["project_id"] = "PRJ-COST-OUTLIER-001"
+            exp["amount"] = 84.07
     for pr in progress_reports:
-        if pr["project_id"] == old_id_5: pr["project_id"] = "PRJ-COST-OUTLIER-001"
+        if pr["project_id"] == old_id_5 or pr["project_id"] == "PRJ-COST-OUTLIER-001":
+            pr["project_id"] = "PRJ-COST-OUTLIER-001"
+            pr["percent_complete"] = 0.0
+            pr["report_date"] = "2025-02-15"
+            pr["remarks"] = "Work stalled. 0% completion verified."
 
-    # Anomaly 2: Stalled Project
+    # 🔴 High Risk 2: PRJ-STALLED-002 (Severe Delay + Cost Outlier + Fund Mismatch)
     old_id_15 = projects[15]["id"]
     p_stall = projects[15]
     p_stall["id"] = "PRJ-STALLED-002"
-    p_stall["sanction_date"] = "2025-02-01"
-    p_stall["expected_duration_days"] = 90
+    p_stall["work_type"] = "Public Health Sub-Center"
+    p_stall["sanctioned_cost"] = 95.00
+    p_stall["sanction_date"] = "2025-01-05"
+    p_stall["expected_duration_days"] = 60
     p_stall["status"] = "stalled"
+    p_stall["description"] = "Construction and installation of public health sub-center under MPLADS."
     for exp in expenditures:
-        if exp["project_id"] == old_id_15: exp["project_id"] = "PRJ-STALLED-002"
+        if exp["project_id"] == old_id_15 or exp["project_id"] == "PRJ-STALLED-002":
+            exp["project_id"] = "PRJ-STALLED-002"
+            exp["amount"] = 90.25
     for pr in progress_reports:
-        if pr["project_id"] == old_id_15:
+        if pr["project_id"] == old_id_15 or pr["project_id"] == "PRJ-STALLED-002":
             pr["project_id"] = "PRJ-STALLED-002"
             pr["percent_complete"] = 0.0
             pr["report_date"] = "2025-03-01"
-            pr["remarks"] = "Work stalled due to administrative delay."
+            pr["remarks"] = "Work stalled due to severe administrative delay. 0% physical progress."
 
-    # Anomaly 3: Near-Duplicate Pair
+    # 🔴 High Risk 3: PRJ-UTIL-004 (Severe Fund Utilization Mismatch + Cost Outlier + Overdue)
+    old_id_35 = projects[35]["id"]
+    p_util = projects[35]
+    p_util["id"] = "PRJ-UTIL-004"
+    p_util["work_type"] = "Road Construction"
+    p_util["sanctioned_cost"] = 120.00
+    p_util["sanction_date"] = "2025-01-15"
+    p_util["expected_duration_days"] = 90
+    p_util["status"] = "ongoing"
+    p_util["description"] = "Construction of 4-Lane Rigid Pavement Access Road under MPLADS."
+    for exp in expenditures:
+        if exp["project_id"] == old_id_35 or exp["project_id"] == "PRJ-UTIL-004":
+            exp["project_id"] = "PRJ-UTIL-004"
+            exp["amount"] = 114.00
+    for pr in progress_reports:
+        if pr["project_id"] == old_id_35 or pr["project_id"] == "PRJ-UTIL-004":
+            pr["project_id"] = "PRJ-UTIL-004"
+            pr["percent_complete"] = 5.0
+            pr["report_date"] = "2025-04-15"
+            pr["remarks"] = "95% funds released but only 5% physical road work completed."
+
+    # Near-Duplicate Pair (Medium Risk / Anomaly Alert)
     old_id_25 = projects[25]["id"]
     p_dup_a = projects[25]
     p_dup_a["id"] = "PRJ-DUP-003A"
@@ -234,20 +270,6 @@ def generate_synthetic_dataset(total_projects=1000):
     for pr in progress_reports:
         if pr["project_id"] == old_id_26: pr["project_id"] = "PRJ-DUP-003B"
 
-    # Anomaly 4: Utilization Mismatch
-    old_id_35 = projects[35]["id"]
-    p_util = projects[35]
-    p_util["id"] = "PRJ-UTIL-004"
-    p_util["sanctioned_cost"] = 50.0
-    for exp in expenditures:
-        if exp["project_id"] == old_id_35 or exp["project_id"] == "PRJ-UTIL-004":
-            exp["project_id"] = "PRJ-UTIL-004"
-            exp["amount"] = 47.5
-    for pr in progress_reports:
-        if pr["project_id"] == old_id_35 or pr["project_id"] == "PRJ-UTIL-004":
-            pr["project_id"] = "PRJ-UTIL-004"
-            pr["percent_complete"] = 12.0
-
     return projects, expenditures, progress_reports
 
 def save_seed_files():
@@ -266,7 +288,7 @@ def save_seed_files():
         json.dump(progress_reports, f, indent=2)
 
     pd.DataFrame(projects).to_csv(data_dir / "seed_projects.csv", index=False)
-    print(f"Generated nationwide seed data across all 36 States & UTs: {len(projects)} projects.")
+    print(f"Generated nationwide seed data across all 36 States & UTs: {len(projects)} projects with 3 HIGH RISK projects.")
 
 if __name__ == "__main__":
     save_seed_files()
